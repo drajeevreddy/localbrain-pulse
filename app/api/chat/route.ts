@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { healthReports, coachChats, profiles } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { callLLM } from "@/lib/llm/adapter";
+import { decrypt } from "@/lib/utils/encrypt";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
@@ -12,6 +13,10 @@ export async function POST(req: NextRequest) {
   }
 
   const { message, chatId } = await req.json();
+
+  if (!message || typeof message !== "string" || message.length > 2000) {
+    return NextResponse.json({ error: "Invalid message" }, { status: 400 });
+  }
 
   const recentReports = await db.query.healthReports.findMany({
     where: eq(healthReports.userId, session.user.id),
@@ -43,7 +48,8 @@ export async function POST(req: NextRequest) {
   });
 
   const llmProvider = profile?.llmProvider || process.env.LLM_PROVIDER;
-  const llmApiKey = profile?.llmApiKey || process.env.LLM_API_KEY;
+  const rawKey = profile?.llmApiKey || process.env.LLM_API_KEY;
+  const llmApiKey = rawKey && profile?.llmApiKey ? decrypt(rawKey) : rawKey;
 
   if (llmProvider && llmApiKey) {
     try {

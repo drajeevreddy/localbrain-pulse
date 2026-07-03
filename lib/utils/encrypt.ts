@@ -1,7 +1,11 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "crypto";
 
 const ALGORITHM = "aes-256-gcm";
-const KEY = Buffer.from(process.env.ENCRYPTION_KEY || "01234567890123456789012345678901", "utf-8");
+const raw = process.env.ENCRYPTION_KEY;
+if (!raw || raw.length !== 32) {
+  throw new Error("ENCRYPTION_KEY must be exactly 32 characters");
+}
+const KEY = Buffer.from(raw, "utf-8");
 
 export function encrypt(text: string): string {
   const iv = randomBytes(16);

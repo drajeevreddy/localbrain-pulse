@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { encrypt } from "@/lib/utils/encrypt";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
@@ -18,13 +19,15 @@ export async function POST(req: NextRequest) {
     where: eq(profiles.userId, session.user.id),
   });
 
+  const encryptedKey = llmApiKey ? encrypt(llmApiKey) : null;
+
   if (!existing) {
     await db.insert(profiles).values({
       userId: session.user.id,
       email: email || null,
       emailDigestEnabled: emailDigest ?? true,
       llmProvider: llmProvider || null,
-      llmApiKey: llmApiKey || null,
+      llmApiKey: encryptedKey,
     });
   } else {
     await db
@@ -33,7 +36,7 @@ export async function POST(req: NextRequest) {
         email: email || existing.email,
         emailDigestEnabled: emailDigest ?? existing.emailDigestEnabled,
         llmProvider: llmProvider ?? existing.llmProvider,
-        llmApiKey: llmApiKey ?? existing.llmApiKey,
+        ...(llmApiKey !== undefined && { llmApiKey: encryptedKey }),
       })
       .where(eq(profiles.userId, session.user.id));
   }
@@ -56,6 +59,6 @@ export async function GET() {
     emailDigest: profile?.emailDigestEnabled ?? true,
     email: profile?.email || "",
     llmProvider: profile?.llmProvider || "",
-    llmApiKey: profile?.llmApiKey || "",
+    llmApiKey: profile?.llmApiKey ? "••••••••" : "",
   });
 }

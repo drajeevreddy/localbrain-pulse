@@ -11,6 +11,11 @@ function getResend() {
 }
 
 export async function POST(req: NextRequest) {
+  const authHeader = req.headers.get("authorization");
+  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const usersWithDigest = await db.query.profiles.findMany({
     where: eq(profiles.emailDigestEnabled, true),
   });

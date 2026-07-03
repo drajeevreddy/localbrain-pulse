@@ -6,6 +6,7 @@ import { eq, and } from "drizzle-orm";
 import { analyzeWeek } from "@/lib/github/analyzer";
 import { callLLM } from "@/lib/llm/adapter";
 import { getCurrentWeekStart, formatDate } from "@/lib/utils/dates";
+import { decrypt } from "@/lib/utils/encrypt";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
@@ -46,7 +47,8 @@ export async function POST(req: NextRequest) {
   });
 
   const llmProvider = profile?.llmProvider || process.env.LLM_PROVIDER;
-  const llmApiKey = profile?.llmApiKey || process.env.LLM_API_KEY;
+  const rawKey = profile?.llmApiKey || process.env.LLM_API_KEY;
+  const llmApiKey = rawKey && profile?.llmApiKey ? decrypt(rawKey) : rawKey;
 
   if (llmProvider && llmApiKey) {
     try {

@@ -39,9 +39,12 @@ export async function callLLM(
   }
 
   if (options.provider === "gemini") {
-    const res = await fetch(`${config.baseUrl}/models/${model}:generateContent?key=${options.apiKey}`, {
+    const res = await fetch(`${config.baseUrl}/models/${model}:generateContent`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": options.apiKey,
+      },
       body: JSON.stringify({ contents: messages.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })) }),
     });
     const data = await res.json();
